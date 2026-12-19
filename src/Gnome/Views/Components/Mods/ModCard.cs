@@ -37,6 +37,15 @@ public sealed class ModCard : View
                     HasIcon = Mod.ImageUrl is not null,
                 },
                 BuildText(theme),
+                new Text
+                {
+                    Content = FormatDownloadCount(Mod.DownloadCount),
+                    FontSize = 12,
+                    Color = theme.Get(GnomeTheme.TextMuted),
+                    TextWrap = TextWrap.NoWrap,
+                    TextMaxLines = 1,
+                    FlexShrink = 0,
+                },
                 new IconButton
                 {
                     Source = LucideIcons.Download,
@@ -84,4 +93,7 @@ public sealed class ModCard : View
 
     private static string NormalizeDescription(string description) =>
         string.Join(' ', description.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static string FormatDownloadCount(int count) =>
+        count == 1 ? "1 download" : $"{count:N0} downloads";
 }
