@@ -10,7 +10,6 @@ namespace Gnome.Views;
 
 public sealed class DiscoveryView : Cell
 {
-    private const double CardExtent = 84;
 
     public DiscoveryViewModel ViewModel { get; init; } = default!;
     public IModManifestService ManifestService { get; init; } = default!;
@@ -182,21 +181,22 @@ public sealed class DiscoveryView : Cell
         };
     }
 
-    private static Virtual BuildList(IReadOnlyList<ModManifest> mods)
+    private static Container BuildList(IReadOnlyList<ModManifest> mods)
     {
-        var list = Virtual.List(
-            mods.Count,
-            CardExtent,
-            index => new ModCard
-            {
-                Mod = mods[index],
-            });
+        var children = new List<Blob>(mods.Count);
+        for (var i = 0; i < mods.Count; i++)
+            children.Add(new ModCard { Mod = mods[i] });
 
-        list.FlexGrow = 1;
-        list.MinHeight = 0;
-        list.OverflowY = Overflow.Scroll;
-        list.ScrollbarY = GnomeTheme.ListScrollbar;
-
-        return list;
+        return new Container
+        {
+            Flex = 1,
+            MinHeight = 0,
+            OverflowY = Overflow.Scroll,
+            ScrollbarY = GnomeTheme.ListScrollbar,
+            Layout = new Grid([GridTrack.Fr(1, 0, null), GridTrack.Fr(1, 0, null)]),
+            ColumnGap = 12,
+            RowGap = 12,
+            Children = children,
+        };
     }
 }
