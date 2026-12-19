@@ -87,12 +87,12 @@ public sealed class DiscoveryView : Cell
     {
         return new ModFilterBar
         {
-            Category = vm.Category.Value,
-            OnCategoryChange = vm.SetCategory,
-            CategoryOptions = ToOptions(vm.CategoryOptions.Value),
-            Tag = vm.Tag.Value,
-            OnTagChange = vm.SetTag,
-            TagOptions = ToOptions(vm.TagOptions.Value),
+            TagWhitelist = vm.TagWhitelist.Value,
+            OnTagWhitelistChange = vm.SetTagWhitelist,
+            TagWhitelistOptions = ToOptions(vm.TagWhitelistOptions.Value),
+            TagBlacklist = vm.TagBlacklist.Value,
+            OnTagBlacklistChange = vm.SetTagBlacklist,
+            TagBlacklistOptions = ToOptions(vm.TagBlacklistOptions.Value),
             Version = vm.Version.Value,
             OnVersionChange = vm.SetVersion,
             VersionOptions = ToOptions(vm.VersionOptions.Value),

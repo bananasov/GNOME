@@ -10,14 +10,14 @@ public sealed class DiscoveryViewModel
     public State<string> Query { get; } = new("");
     public State<ModSortField> SortField { get; } = new(ModSortField.Downloads);
     public State<ModSortDirection> SortDirection { get; } = new(ModSortDirection.Descending);
-    public State<string> Category { get; } = new("All Categories");
-    public State<string> Tag { get; } = new("All Tags");
+    public State<string> TagWhitelist { get; } = new("All Tags");
+    public State<string> TagBlacklist { get; } = new("No Exclusions");
     public State<string> Version { get; } = new("All Versions");
     public State<IReadOnlyList<ModManifest>> VisibleMods { get; } = new([]);
     public State<bool> IsLoading { get; } = new(false);
     public State<string?> Error { get; } = new((string?)null);
-    public State<IReadOnlyList<string>> CategoryOptions { get; } = new(["All Categories"]);
-    public State<IReadOnlyList<string>> TagOptions { get; } = new(["All Tags"]);
+    public State<IReadOnlyList<string>> TagWhitelistOptions { get; } = new(["All Tags"]);
+    public State<IReadOnlyList<string>> TagBlacklistOptions { get; } = new(["No Exclusions"]);
     public State<IReadOnlyList<string>> VersionOptions { get; } = new(["All Versions"]);
 
     public bool HasLoaded { get; private set; }
@@ -52,15 +52,15 @@ public sealed class DiscoveryViewModel
         Recompute();
     }
 
-    public void SetCategory(string value)
+    public void SetTagWhitelist(string value)
     {
-        Category.Set(value);
+        TagWhitelist.Set(value);
         Recompute();
     }
 
-    public void SetTag(string value)
+    public void SetTagBlacklist(string value)
     {
-        Tag.Set(value);
+        TagBlacklist.Set(value);
         Recompute();
     }
 
@@ -72,22 +72,14 @@ public sealed class DiscoveryViewModel
 
     private void UpdateFilterOptions()
     {
-        var categories = allMods
-            .SelectMany(mod => mod.Artifacts)
-            .Select(artifact => artifact.Category)
-            .Where(category => !string.IsNullOrWhiteSpace(category))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(category => category, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        CategoryOptions.Set(["All Categories", .. categories]);
-
         var tags = allMods
             .SelectMany(mod => mod.Tags)
             .Where(tag => !string.IsNullOrWhiteSpace(tag))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(tag => tag, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        TagOptions.Set(["All Tags", .. tags]);
+        TagWhitelistOptions.Set(["All Tags", .. tags]);
+        TagBlacklistOptions.Set(["No Exclusions", .. tags]);
 
         var versions = allMods
             .SelectMany(mod => mod.Artifacts)
@@ -123,20 +115,14 @@ public sealed class DiscoveryViewModel
                 AnyAuthorContains(mod.Authors, query));
         }
 
-        if (Category.Value != "All Categories")
-        {
-            items = items.Where(mod => HasArtifactCategory(mod.Artifacts, Category.Value));
-        }
+        if (TagWhitelist.Value != "All Tags")
+            items = items.Where(mod => HasTag(mod.Tags, TagWhitelist.Value));
 
-        if (Tag.Value != "All Tags")
-        {
-            items = items.Where(mod => HasTag(mod.Tags, Tag.Value));
-        }
+        if (TagBlacklist.Value != "No Exclusions")
+            items = items.Where(mod => !HasTag(mod.Tags, TagBlacklist.Value));
 
         if (Version.Value != "All Versions")
-        {
             items = items.Where(mod => HasGameVersion(mod.Artifacts, Version.Value));
-        }
 
         return items;
     }
@@ -189,17 +175,6 @@ public sealed class DiscoveryViewModel
         for (var i = 0; i < authors.Count; i++)
         {
             if (authors[i].Contains(query, StringComparison.OrdinalIgnoreCase))
-                return true;
-        }
-
-        return false;
-    }
-
-    private static bool HasArtifactCategory(IReadOnlyList<ModArtifact> artifacts, string category)
-    {
-        for (var i = 0; i < artifacts.Count; i++)
-        {
-            if (string.Equals(artifacts[i].Category, category, StringComparison.OrdinalIgnoreCase))
                 return true;
         }
 

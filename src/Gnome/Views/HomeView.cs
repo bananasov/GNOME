@@ -48,10 +48,10 @@ public sealed class HomeView : Cell
     {
         return new ModFilterBar
         {
-            Category = vm.Category.Value,
-            OnCategoryChange = vm.SetCategory,
-            Tag = vm.Tag.Value,
-            OnTagChange = vm.SetTag,
+            TagWhitelist = vm.Category.Value,
+            OnTagWhitelistChange = vm.SetCategory,
+            TagBlacklist = vm.Tag.Value,
+            OnTagBlacklistChange = vm.SetTag,
             Version = vm.Version.Value,
             OnVersionChange = vm.SetVersion,
         };
