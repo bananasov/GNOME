@@ -11,7 +11,7 @@ GNOME is written in C# and targets .NET 10. Its user interface is built with [Go
 | Low memory usage      | Uses less memory than [NOMM](https://github.com/Combat787/NOMM). |
 | Fast startup          | Starts faster than NOMM.                                         |
 | Cross-platform        | Runs on multiple platforms.                                      |
-| Small binary          | Keeps the application binary small.                              |
+| Small binary          | The application binary uses little disk space.                   |
 | Game profiles         | Planned support for game profiles in a future release.           |
 | Safe BepInEx handling | Does not touch the original BepInEx directory.                   |
 
