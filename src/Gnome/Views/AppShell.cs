@@ -37,10 +37,7 @@ public sealed class AppShell : Cell, IDisposable
         gameLaunchService = new GameLaunchService(bepInExService, doorstopService);
     }
 
-    protected override void Mounted()
-    {
-        LoadProfiles();
-    }
+    protected override void Mounted() => LoadProfiles();
 
     protected override Blob Build()
     {
@@ -92,10 +89,12 @@ public sealed class AppShell : Cell, IDisposable
                         GnomePaths.GetProfileDirectory(active.Id),
                         token);
                     profile.SetBepInEx(bepInEx);
+                    settings.SetBepInEx(bepInEx);
                 }
                 else
                 {
                     profile.SetBepInEx(null);
+                    settings.SetBepInEx(null);
                 }
             }
             catch (OperationCanceledException)
@@ -120,6 +119,7 @@ public sealed class AppShell : Cell, IDisposable
                     GnomePaths.GetProfileDirectory(profileId),
                     token);
                 profile.SetBepInEx(bepInEx);
+                settings.SetBepInEx(bepInEx);
             }
             catch (OperationCanceledException)
             {
@@ -129,6 +129,74 @@ public sealed class AppShell : Cell, IDisposable
                 profile.SetError(ex.Message);
             }
         }, latest: "set-active-profile");
+    }
+
+    private void CreateProfile(string name)
+    {
+        Run(async token =>
+        {
+            try
+            {
+                var created = await profileService.CreateAsync(name, token);
+                await profileService.SetActiveAsync(created.Id, token);
+                var profiles = await profileService.GetProfilesAsync(token);
+                profile.SetProfiles(profiles);
+                profile.SetActiveProfile(created.Id);
+                var bepInEx = await bepInExService.GetAsync(
+                    GnomePaths.GetProfileDirectory(created.Id),
+                    token);
+                profile.SetBepInEx(bepInEx);
+                settings.SetBepInEx(bepInEx);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                profile.SetError(ex.Message);
+            }
+        }, latest: "create-profile");
+    }
+
+    private void DeleteProfile(string profileId)
+    {
+        Run(async token =>
+        {
+            try
+            {
+                await profileService.DeleteAsync(profileId, token);
+                var profiles = await profileService.GetProfilesAsync(token);
+
+                if (profiles.Count == 0)
+                {
+                    var created = await profileService.CreateAsync("Default", token);
+                    profiles = [created];
+                }
+
+                var active = await profileService.GetActiveAsync(token);
+
+                if (active is null)
+                {
+                    await profileService.SetActiveAsync(profiles[0].Id, token);
+                    active = profiles[0];
+                }
+
+                profile.SetProfiles(profiles);
+                profile.SetActiveProfile(active.Id);
+                var bepInEx = await bepInExService.GetAsync(
+                    GnomePaths.GetProfileDirectory(active.Id),
+                    token);
+                profile.SetBepInEx(bepInEx);
+                settings.SetBepInEx(bepInEx);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                profile.SetError(ex.Message);
+            }
+        }, latest: "delete-profile");
     }
 
     private void LaunchActiveProfile()
@@ -175,12 +243,16 @@ public sealed class AppShell : Cell, IDisposable
                     Margin = Edges.Horizontal(8),
                     BackgroundColor = theme.Get(GnomeTheme.Border),
                 },
-                new ProfileSelector
-                {
-                    Profiles = profile.Profiles.Value,
-                    ActiveProfileId = profile.ActiveProfileId.Value,
-                    OnProfileChange = OnProfileChange,
-                },
+                Cell.Mount<ProfileSelectorProps, ProfileSelector>(
+                    new ProfileSelectorProps
+                    {
+                        Profiles = profile.Profiles.Value,
+                        ActiveProfileId = profile.ActiveProfileId.Value,
+                        OnProfileChange = OnProfileChange,
+                        OnCreate = CreateProfile,
+                        OnDelete = DeleteProfile,
+                    },
+                    "profile-selector"),
             ],
         };
     }

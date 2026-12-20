@@ -18,6 +18,8 @@ public static class LucideIcons
     public static readonly SvgSource Copy = LoadFromResource("copy");
     public static readonly SvgSource X = LoadFromResource("x");
     public static readonly SvgSource Download = LoadFromResource("download");
+    public static readonly SvgSource Plus = LoadFromResource("plus");
+    public static readonly SvgSource Trash = LoadFromResource("trash");
 
     private static SvgSource LoadFromResource(string name)
     {
