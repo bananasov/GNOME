@@ -10,6 +10,9 @@
     <PackageReference Include="Goo" Version="0.34.0" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Gnome.VDF\Gnome.VDF.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="Assets\Icons\*.svg" />
   </ItemGroup>
 </Project>
