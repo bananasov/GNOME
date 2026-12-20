@@ -1,14 +1,19 @@
 using Goo;
+using Gnome.Services.Mods;
+using Gnome.Services.Profiles;
 using Gnome.ViewModels;
 using Gnome.Views.Components;
 using Gnome.Views.Components.BepInEx;
 using Gnome.Views.Components.Mods;
+using Gnome.Views.Components.Profiles;
 
 namespace Gnome.Views;
 
 public sealed class ProfileView : Cell
 {
     public ProfileViewModel ViewModel { get; init; } = default!;
+    public IProfileService ProfileService { get; init; } = default!;
+    public IModInstallService ModInstallService { get; init; } = default!;
 
     protected override Blob Build()
     {
@@ -36,12 +41,14 @@ public sealed class ProfileView : Cell
 
         children.Add(BuildToolbar(vm));
         children.Add(BuildFilterBar(vm));
-        children.Add(Mount<ModTableProps, ModTable>(
-            new ModTableProps
+        children.Add(Mount<InstalledModTableProps, InstalledModTable>(
+            new InstalledModTableProps
             {
-                Mods = vm.VisibleMods.Value,
+                Mods = vm.VisibleInstalledMods.Value,
+                OnUninstall = UninstallMod,
+                OnSetEnabled = SetModEnabled,
             },
-            "mods"));
+            "installed-mods"));
 
         return new Column
         {
@@ -76,5 +83,57 @@ public sealed class ProfileView : Cell
             Version = vm.Version.Value,
             OnVersionChange = vm.SetVersion,
         };
+    }
+
+    private void UninstallMod(string modId)
+    {
+        Run(async token =>
+        {
+            ViewModel.SetError(null);
+
+            try
+            {
+                var active = await ProfileService.GetActiveAsync(token);
+                if (active is null)
+                    return;
+
+                await ModInstallService.UninstallAsync(active, modId, token);
+                var updated = await ProfileService.GetActiveAsync(token);
+                ViewModel.SetInstalledMods(updated?.Mods ?? []);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                ViewModel.SetError(ex.Message);
+            }
+        }, latest: "uninstall-mod");
+    }
+
+    private void SetModEnabled(string modId, bool enabled)
+    {
+        Run(async token =>
+        {
+            ViewModel.SetError(null);
+
+            try
+            {
+                var active = await ProfileService.GetActiveAsync(token);
+                if (active is null)
+                    return;
+
+                await ModInstallService.SetEnabledAsync(active, modId, enabled, token);
+                var updated = await ProfileService.GetActiveAsync(token);
+                ViewModel.SetInstalledMods(updated?.Mods ?? []);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                ViewModel.SetError(ex.Message);
+            }
+        }, latest: "toggle-mod");
     }
 }

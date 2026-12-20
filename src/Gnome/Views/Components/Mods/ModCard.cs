@@ -8,6 +8,7 @@ namespace Gnome.Views.Components.Mods;
 public sealed class ModCard : View
 {
     public ModManifest Mod { get; init; } = default!;
+    public bool IsInstalling { get; init; }
     public Action OnDownload { get; init; } = static () => { };
 
     protected override Blob Build()
@@ -46,13 +47,31 @@ public sealed class ModCard : View
                     TextMaxLines = 1,
                     FlexShrink = 0,
                 },
-                new IconButton
-                {
-                    Source = LucideIcons.Download,
-                    AccessibilityName = $"Download {Mod.DisplayName}",
-                    OnClick = OnDownload,
-                },
+                BuildAction(theme),
             ],
+        };
+    }
+
+    private Blob BuildAction(Theme theme)
+    {
+        if (IsInstalling)
+        {
+            return new Text
+            {
+                Content = "Installing...",
+                FontSize = 12,
+                Color = theme.Get(GnomeTheme.TextMuted),
+                TextWrap = TextWrap.NoWrap,
+                TextMaxLines = 1,
+                FlexShrink = 0,
+            };
+        }
+
+        return new IconButton
+        {
+            Source = LucideIcons.Download,
+            AccessibilityName = $"Download {Mod.DisplayName}",
+            OnClick = OnDownload,
         };
     }
 

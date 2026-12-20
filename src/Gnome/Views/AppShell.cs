@@ -82,6 +82,7 @@ public sealed class AppShell : Cell, IDisposable
                 var active = await profileService.GetActiveAsync(token);
                 profile.SetProfiles(profiles);
                 profile.SetActiveProfile(active?.Id ?? "");
+                profile.SetInstalledMods(active?.Mods ?? []);
 
                 if (active is not null)
                 {
@@ -115,6 +116,8 @@ public sealed class AppShell : Cell, IDisposable
             {
                 await profileService.SetActiveAsync(profileId, token);
                 profile.SetActiveProfile(profileId);
+                var active = await profileService.GetAsync(profileId, token);
+                profile.SetInstalledMods(active?.Mods ?? []);
                 var bepInEx = await bepInExService.GetAsync(
                     GnomePaths.GetProfileDirectory(profileId),
                     token);
@@ -142,6 +145,7 @@ public sealed class AppShell : Cell, IDisposable
                 var profiles = await profileService.GetProfilesAsync(token);
                 profile.SetProfiles(profiles);
                 profile.SetActiveProfile(created.Id);
+                profile.SetInstalledMods(created.Mods);
                 var bepInEx = await bepInExService.GetAsync(
                     GnomePaths.GetProfileDirectory(created.Id),
                     token);
@@ -183,6 +187,7 @@ public sealed class AppShell : Cell, IDisposable
 
                 profile.SetProfiles(profiles);
                 profile.SetActiveProfile(active.Id);
+                profile.SetInstalledMods(active.Mods);
                 var bepInEx = await bepInExService.GetAsync(
                     GnomePaths.GetProfileDirectory(active.Id),
                     token);
@@ -197,6 +202,32 @@ public sealed class AppShell : Cell, IDisposable
                 profile.SetError(ex.Message);
             }
         }, latest: "delete-profile");
+    }
+
+    private void RefreshActiveProfile()
+    {
+        Run(async token =>
+        {
+            try
+            {
+                var active = await profileService.GetActiveAsync(token);
+                profile.SetInstalledMods(active?.Mods ?? []);
+                var bepInEx = active is null
+                    ? null
+                    : await bepInExService.GetAsync(
+                        GnomePaths.GetProfileDirectory(active.Id),
+                        token);
+                profile.SetBepInEx(bepInEx);
+                settings.SetBepInEx(bepInEx);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                profile.SetError(ex.Message);
+            }
+        }, latest: "refresh-profile");
     }
 
     private void LaunchActiveProfile()
@@ -221,16 +252,14 @@ public sealed class AppShell : Cell, IDisposable
         }, latest: "launch-game");
     }
 
-    private Row BuildLaunchRow(Theme theme)
+    private Row BuildLaunchRow(Theme theme) => new()
     {
-        return new Row
-        {
-            Padding = Edges.Only(left: 8, top: 8, right: 16, bottom: 8),
-            AlignItems = AlignItems.Center,
-            BackgroundColor = theme.Get(GnomeTheme.Surface),
-            BorderWidth = Edges.Only(bottom: 1),
-            BorderColor = theme.Get(GnomeTheme.Border),
-            Children =
+        Padding = Edges.Only(left: 8, top: 8, right: 16, bottom: 8),
+        AlignItems = AlignItems.Center,
+        BackgroundColor = theme.Get(GnomeTheme.Surface),
+        BorderWidth = Edges.Only(bottom: 1),
+        BorderColor = theme.Get(GnomeTheme.Border),
+        Children =
             [
                 new LaunchButton
                 {
@@ -243,7 +272,7 @@ public sealed class AppShell : Cell, IDisposable
                     Margin = Edges.Horizontal(8),
                     BackgroundColor = theme.Get(GnomeTheme.Border),
                 },
-                Cell.Mount<ProfileSelectorProps, ProfileSelector>(
+                Mount<ProfileSelectorProps, ProfileSelector>(
                     new ProfileSelectorProps
                     {
                         Profiles = profile.Profiles.Value,
@@ -254,8 +283,7 @@ public sealed class AppShell : Cell, IDisposable
                     },
                     "profile-selector"),
             ],
-        };
-    }
+    };
 
     private Row BuildMain(Theme theme)
     {
@@ -265,6 +293,8 @@ public sealed class AppShell : Cell, IDisposable
                 () => new ProfileView
                 {
                     ViewModel = profile,
+                    ProfileService = profileService,
+                    ModInstallService = modInstallService,
                 },
                 "profile"),
             NavPage.Discovery => Mount(
@@ -272,6 +302,10 @@ public sealed class AppShell : Cell, IDisposable
                 {
                     ViewModel = discovery,
                     ManifestService = manifestService,
+                    ModInstallService = modInstallService,
+                    ProfileService = profileService,
+                    OnModInstalled = RefreshActiveProfile,
+                    OnManifestsLoaded = manifests => profile.SetManifests(manifests),
                 },
                 "discovery"),
             NavPage.Settings => Mount(

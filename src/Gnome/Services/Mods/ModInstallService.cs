@@ -153,9 +153,23 @@ public sealed class ModInstallService(
 
     private async Task DownloadAsync(Uri url, string destinationPath, CancellationToken cancellationToken)
     {
-        await using var source = await httpClient.GetStreamAsync(url, cancellationToken);
-        await using var destination = File.Create(destinationPath);
-        await source.CopyToAsync(destination, cancellationToken);
+        var temporaryPath = destinationPath + ".part";
+
+        try
+        {
+            await using var source = await httpClient.GetStreamAsync(url, cancellationToken);
+            await using var destination = File.Create(temporaryPath);
+            await source.CopyToAsync(destination, cancellationToken);
+        }
+        catch
+        {
+            if (File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+
+            throw;
+        }
+
+        File.Move(temporaryPath, destinationPath, overwrite: true);
     }
 
     private static async Task VerifyHashAsync(

@@ -15,7 +15,9 @@ public sealed class DiscoveryViewModel
     public State<string> Version { get; } = new("All Versions");
     public State<IReadOnlyList<ModManifest>> VisibleMods { get; } = new([]);
     public State<bool> IsLoading { get; } = new(false);
-    public State<string?> Error { get; } = new((string?)null);
+    public State<string?> Error { get; } = new(null);
+    public State<string?> InstallingModId { get; } = new(null);
+    public State<string?> InstallError { get; } = new(null);
     public State<IReadOnlyList<string>> TagWhitelistOptions { get; } = new(["All Tags"]);
     public State<IReadOnlyList<string>> TagBlacklistOptions { get; } = new(["No Exclusions"]);
     public State<IReadOnlyList<string>> VersionOptions { get; } = new(["All Versions"]);
@@ -25,6 +27,10 @@ public sealed class DiscoveryViewModel
     public void SetLoading(bool value) => IsLoading.Set(value);
 
     public void SetError(string? value) => Error.Set(value);
+
+    public void SetInstalling(string? value) => InstallingModId.Set(value);
+
+    public void SetInstallError(string? value) => InstallError.Set(value);
 
     public void SetManifests(IReadOnlyList<ModManifest> manifests)
     {

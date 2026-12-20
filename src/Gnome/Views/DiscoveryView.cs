@@ -1,6 +1,8 @@
 using Goo;
 using Gnome.Models.Manifest;
 using Gnome.Services;
+using Gnome.Services.Mods;
+using Gnome.Services.Profiles;
 using Gnome.ViewModels;
 using Gnome.Views.Components;
 using Gnome.Views.Components.Inputs;
@@ -13,6 +15,10 @@ public sealed class DiscoveryView : Cell
 
     public DiscoveryViewModel ViewModel { get; init; } = default!;
     public IModManifestService ManifestService { get; init; } = default!;
+    public IModInstallService ModInstallService { get; init; } = default!;
+    public IProfileService ProfileService { get; init; } = default!;
+    public Action? OnModInstalled { get; init; }
+    public Action<IReadOnlyList<ModManifest>>? OnManifestsLoaded { get; init; }
 
     protected override void Mounted()
     {
@@ -34,6 +40,7 @@ public sealed class DiscoveryView : Cell
                     return;
 
                 ViewModel.SetManifests(manifests);
+                OnManifestsLoaded?.Invoke(manifests);
             }
             catch (OperationCanceledException)
             {
@@ -51,22 +58,37 @@ public sealed class DiscoveryView : Cell
 
     protected override Blob Build()
     {
+        var theme = Theme.Read()!;
         var vm = ViewModel;
         var isLoading = vm.IsLoading.Value;
         var error = vm.Error.Value;
+        var installError = vm.InstallError.Value;
         var mods = vm.VisibleMods.Value;
+
+        var children = new List<Blob>
+        {
+            BuildToolbar(vm),
+            BuildFilterBar(vm),
+        };
+
+        if (installError is not null)
+        {
+            children.Add(new Text
+            {
+                Content = installError,
+                FontSize = 13,
+                Color = theme.Get(GnomeTheme.Danger),
+            });
+        }
+
+        children.Add(BuildBody(vm, isLoading, error, mods));
 
         return new Column
         {
             Width = Length.Percent(100),
             Height = Length.Percent(100),
             Gap = 12,
-            Children =
-            [
-                BuildToolbar(vm),
-                BuildFilterBar(vm),
-                BuildBody(vm, isLoading, error, mods),
-            ],
+            Children = children,
         };
     }
 
@@ -102,7 +124,7 @@ public sealed class DiscoveryView : Cell
     private static SelectOption[] ToOptions(IReadOnlyList<string> values) =>
         [.. values.Select(value => new SelectOption { Value = value, Label = value })];
 
-    private Element BuildBody(
+    private Container BuildBody(
         DiscoveryViewModel vm,
         bool isLoading,
         string? error,
@@ -181,11 +203,21 @@ public sealed class DiscoveryView : Cell
         };
     }
 
-    private static Container BuildList(IReadOnlyList<ModManifest> mods)
+    private Container BuildList(IReadOnlyList<ModManifest> mods)
     {
+        var installingModId = ViewModel.InstallingModId.Value;
         var children = new List<Blob>(mods.Count);
+
         for (var i = 0; i < mods.Count; i++)
-            children.Add(new ModCard { Mod = mods[i] });
+        {
+            var mod = mods[i];
+            children.Add(new ModCard
+            {
+                Mod = mod,
+                IsInstalling = string.Equals(installingModId, mod.Id, StringComparison.Ordinal),
+                OnDownload = () => InstallMod(mod),
+            });
+        }
 
         return new Container
         {
@@ -199,4 +231,80 @@ public sealed class DiscoveryView : Cell
             Children = children,
         };
     }
+
+    private void InstallMod(ModManifest manifest)
+    {
+        Run(async token =>
+        {
+            ViewModel.SetInstalling(manifest.Id);
+            ViewModel.SetInstallError(null);
+
+            try
+            {
+                var artifact = SelectArtifact(manifest)
+                    ?? throw new InvalidOperationException("This mod has no downloadable artifact.");
+                var profile = await ProfileService.GetActiveAsync(token)
+                    ?? throw new InvalidOperationException("No active profile.");
+
+                await ModInstallService.InstallAsync(profile, manifest, artifact, token);
+                OnModInstalled?.Invoke();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                ViewModel.SetInstallError(ex.Message);
+            }
+            finally
+            {
+                if (string.Equals(ViewModel.InstallingModId.Value, manifest.Id, StringComparison.Ordinal))
+                    ViewModel.SetInstalling(null);
+            }
+        }, latest: "install-mod");
+    }
+
+    private ModArtifact? SelectArtifact(ModManifest manifest)
+    {
+        if (manifest.Artifacts.Count == 0)
+            return null;
+
+        var version = ViewModel.Version.Value;
+        var hasVersion = version != "All Versions";
+
+        for (var i = 0; i < manifest.Artifacts.Count; i++)
+        {
+            var artifact = manifest.Artifacts[i];
+
+            if (IsRelease(artifact) &&
+                (!hasVersion || string.Equals(artifact.GameVersion, version, StringComparison.OrdinalIgnoreCase)))
+            {
+                return artifact;
+            }
+        }
+
+        for (var i = 0; i < manifest.Artifacts.Count; i++)
+        {
+            var artifact = manifest.Artifacts[i];
+
+            if (IsRelease(artifact))
+                return artifact;
+        }
+
+        if (hasVersion)
+        {
+            for (var i = 0; i < manifest.Artifacts.Count; i++)
+            {
+                var artifact = manifest.Artifacts[i];
+
+                if (string.Equals(artifact.GameVersion, version, StringComparison.OrdinalIgnoreCase))
+                    return artifact;
+            }
+        }
+
+        return manifest.Artifacts[0];
+    }
+
+    private static bool IsRelease(ModArtifact artifact) =>
+        string.Equals(artifact.Category, "release", StringComparison.OrdinalIgnoreCase);
 }
