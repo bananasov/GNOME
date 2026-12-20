@@ -15,4 +15,5 @@ public readonly record struct SelectProps
     public string? AccessibilityName { get; init; }
     public double? Width { get; init; }
     public double? Flex { get; init; }
+    public bool Flat { get; init; }
 }

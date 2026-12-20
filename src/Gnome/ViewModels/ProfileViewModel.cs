@@ -1,13 +1,19 @@
 using Goo;
-using Gnome.Models;
+using Gnome.Models.BepInEx;
 using Gnome.Models.Manifest;
+using Gnome.Models.Profiles;
 
 namespace Gnome.ViewModels;
 
-public sealed class HomeViewModel
+public sealed class ProfileViewModel
 {
     private readonly IReadOnlyList<ModManifest> allMods;
 
+    public State<IReadOnlyList<GameProfile>> Profiles { get; } = new([]);
+    public State<string> ActiveProfileId { get; } = new("");
+    public State<BepInExInstallation?> BepInEx { get; } = new(null);
+    public State<bool> IsBusy { get; } = new(false);
+    public State<string?> Error { get; } = new(null);
     public State<string> Query { get; } = new("");
     public State<ModSortField> SortField { get; } = new(ModSortField.Downloads);
     public State<ModSortDirection> SortDirection { get; } = new(ModSortDirection.Descending);
@@ -16,11 +22,21 @@ public sealed class HomeViewModel
     public State<string> Version { get; } = new("0.35.1");
     public State<IReadOnlyList<ModManifest>> VisibleMods { get; }
 
-    public HomeViewModel(IReadOnlyList<ModManifest> mods)
+    public ProfileViewModel(IReadOnlyList<ModManifest> mods)
     {
         allMods = mods;
         VisibleMods = new State<IReadOnlyList<ModManifest>>(Compute());
     }
+
+    public void SetProfiles(IReadOnlyList<GameProfile> value) => Profiles.Set(value);
+
+    public void SetActiveProfile(string value) => ActiveProfileId.Set(value);
+
+    public void SetBepInEx(BepInExInstallation? value) => BepInEx.Set(value);
+
+    public void SetBusy(bool value) => IsBusy.Set(value);
+
+    public void SetError(string? value) => Error.Set(value);
 
     public void SetQuery(string value)
     {
@@ -64,7 +80,7 @@ public sealed class HomeViewModel
     {
         var items = ApplyFilters(allMods);
         items = ApplySort(items);
-        return items.ToList();
+        return [.. items];
     }
 
     private IEnumerable<ModManifest> ApplyFilters(IEnumerable<ModManifest> items)

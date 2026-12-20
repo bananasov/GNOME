@@ -10,6 +10,7 @@ public static class GnomeTheme
     public static readonly Color SurfacePressedColor = Color.Hex(0x183044);
     public static readonly Color PrimaryColor = Color.Hex(0xff8a78);
     public static readonly Color DangerColor = Color.Hex(0xFF3355);
+    public static readonly Color WarningColor = Color.Hex(0xFFB020);
     public static readonly Color SuccessColor = Color.Hex(0x93E9C0);
     public static readonly Color TextColor = Color.Hex(0xFFF0F3);
     public static readonly Color TextMutedColor = Color.Hex(0xFFF0F3).WithOpacity(0.58);
@@ -22,6 +23,7 @@ public static class GnomeTheme
     public static readonly ThemeKey<Color> SurfacePressed = new("surfacePressed", SurfacePressedColor);
     public static readonly ThemeKey<Color> Primary = new("primary", PrimaryColor);
     public static readonly ThemeKey<Color> Danger = new("danger", DangerColor);
+    public static readonly ThemeKey<Color> Warning = new("warning", WarningColor);
     public static readonly ThemeKey<Color> Success = new("success", SuccessColor);
     public static readonly ThemeKey<Color> Text = new("text", TextColor);
     public static readonly ThemeKey<Color> TextMuted = new("textMuted", TextMutedColor);
@@ -85,6 +87,7 @@ public static class GnomeTheme
             .With(SurfacePressed, SurfacePressedColor)
             .With(Primary, PrimaryColor)
             .With(Danger, DangerColor)
+            .With(Warning, WarningColor)
             .With(Success, SuccessColor)
             .With(Text, TextColor)
             .With(TextMuted, TextMutedColor)

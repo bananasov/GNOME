@@ -41,6 +41,7 @@ public sealed class Select : Cell<SelectProps>
 
     private Button BuildTrigger(Theme theme, SelectOption current)
     {
+        var flat = Props.Flat;
         var children = new List<Blob>();
 
         if (Props.LeadingIcon is not null)
@@ -75,23 +76,28 @@ public sealed class Select : Cell<SelectProps>
         {
             Handle = anchor,
             Width = Length.Percent(100),
-            Height = 38,
+            Height = flat ? 36 : 38,
             FlexDirection = FlexDirection.Row,
             AlignItems = AlignItems.Center,
             Gap = 8,
-            Padding = Edges.Horizontal(12),
-            BackgroundColor = theme.Get(GnomeTheme.Surface),
-            BorderWidth = 1,
-            BorderColor = open ? theme.Get(GnomeTheme.Primary) : theme.Get(GnomeTheme.Border),
-            BorderRadius = 10,
+            Padding = flat ? Edges.Horizontal(10) : Edges.Horizontal(12),
+            BackgroundColor = flat ? Color.Transparent : theme.Get(GnomeTheme.Surface),
+            BorderWidth = flat ? 0 : 1,
+            BorderColor = flat ? null : open ? theme.Get(GnomeTheme.Primary) : theme.Get(GnomeTheme.Border),
+            BorderRadius = flat ? 8 : 10,
             Cursor = Cursor.Pointer,
             AccessibilityName = Props.AccessibilityName ?? current.Label,
             AccessibilityRole = AccessibilityRole.ComboBox,
             OnClick = Toggle,
-            HoverStyle = new Style
-            {
-                BorderColor = theme.Get(GnomeTheme.Primary),
-            },
+            HoverStyle = flat
+                ? new Style
+                {
+                    BackgroundColor = theme.Get(GnomeTheme.SurfaceRaised),
+                }
+                : new Style
+                {
+                    BorderColor = theme.Get(GnomeTheme.Primary),
+                },
             FocusStyle = new Style
             {
                 OutlineWidth = 2,

@@ -1,37 +1,58 @@
 using Goo;
 using Gnome.ViewModels;
+using Gnome.Views.Components;
+using Gnome.Views.Components.BepInEx;
 using Gnome.Views.Components.Mods;
 
 namespace Gnome.Views;
 
-public sealed class HomeView : Cell
+public sealed class ProfileView : Cell
 {
-    public HomeViewModel ViewModel { get; init; } = default!;
+    public ProfileViewModel ViewModel { get; init; } = default!;
 
     protected override Blob Build()
     {
+        var theme = Theme.Read()!;
         var vm = ViewModel;
+        var children = new List<Blob>();
+
+        if (vm.BepInEx.Value is null)
+        {
+            children.Add(new BepInExStatusCard
+            {
+                BepInEx = null,
+            });
+        }
+
+        if (vm.Error.Value is { } error)
+        {
+            children.Add(new Text
+            {
+                Content = error,
+                FontSize = 13,
+                Color = theme.Get(GnomeTheme.Danger),
+            });
+        }
+
+        children.Add(BuildToolbar(vm));
+        children.Add(BuildFilterBar(vm));
+        children.Add(Mount<ModTableProps, ModTable>(
+            new ModTableProps
+            {
+                Mods = vm.VisibleMods.Value,
+            },
+            "mods"));
 
         return new Column
         {
             Width = Length.Percent(100),
             Height = Length.Percent(100),
             Gap = 12,
-            Children =
-            [
-                BuildToolbar(vm),
-                BuildFilterBar(vm),
-                Mount<ModTableProps, ModTable>(
-                    new ModTableProps
-                    {
-                        Mods = vm.VisibleMods.Value,
-                    },
-                    "mods"),
-            ],
+            Children = children,
         };
     }
 
-    private static ModToolbar BuildToolbar(HomeViewModel vm)
+    private static ModToolbar BuildToolbar(ProfileViewModel vm)
     {
         return new ModToolbar
         {
@@ -44,7 +65,7 @@ public sealed class HomeView : Cell
         };
     }
 
-    private static ModFilterBar BuildFilterBar(HomeViewModel vm)
+    private static ModFilterBar BuildFilterBar(ProfileViewModel vm)
     {
         return new ModFilterBar
         {
