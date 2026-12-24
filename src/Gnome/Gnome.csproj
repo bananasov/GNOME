@@ -7,7 +7,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Goo" Version="0.34.0" />
+    <PackageReference Include="Goo" Version="0.34.2" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Gnome.VDF\Gnome.VDF.csproj" />
